@@ -450,15 +450,16 @@ def parse_scorecard(image_bytes: bytes, media_type: str) -> dict:
         "If a value is not visible, use null. Stroke index values are 1-18, each used once."
     )
     msg = client.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=1500,
+        model="claude-sonnet-5-6",
+        max_tokens=1500 + 4000,  # Claude 5+ always thinks first; the thinking counts towards this
+        extra_body={"output_config": {"effort": "low"}},
         messages=[{"role": "user", "content": [
             {"type": "image", "source": {"type": "base64",
                                          "media_type": media_type, "data": b64}},
             {"type": "text", "text": prompt},
         ]}],
     )
-    raw = msg.content[0].text.strip()
+    raw = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text").strip()
     if raw.startswith("```"):
         raw = "\n".join(l for l in raw.splitlines() if not l.startswith("```"))
     return json.loads(raw)
